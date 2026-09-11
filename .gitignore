@@ -1,0 +1,49 @@
+# Unity
+unity/Library/
+unity/Temp/
+unity/Obj/
+unity/Logs/
+unity/UserSettings/
+unity/MemoryCaptures/
+unity/*.csproj
+unity/*.sln
+unity/*.suo
+unity/.vs/
+unity/Assembly-CSharp*.csproj
+[Ll]ibrary/
+[Tt]emp/
+[Oo]bj/
+[Bb]uild/
+[Bb]uilds/
+[Ll]ogs/
+[Uu]ser[Ss]ettings/
+unity-create.log
+unity-compile.log
+unity-build.log
+
+# .NET (sim-core-csharp and test projects)
+[Bb]in/
+*.dll
+*.pdb
+*.deps.json
+*.runtimeconfig.json
+*.nupkg
+TestResults/
+
+# Go
+server/gameserver.exe
+server/gameserver
+*.exe
+*.test
+*.out
+vendor/
+
+# IDE
+.vs/
+.idea/
+*.user
+*.DotSettings.user
+
+# OS
+Thumbs.db
+.DS_Store
