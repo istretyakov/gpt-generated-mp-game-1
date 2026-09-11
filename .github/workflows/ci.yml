@@ -1,0 +1,29 @@
+name: ci
+on:
+  push:
+  pull_request:
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+      - name: generate protocol
+        run: go run ./proto/gen -schema proto/schema -go server/internal/protocol -cs unity/Assets/Game.Protocol/Generated
+      - name: build
+        working-directory: server
+        run: CGO_ENABLED=0 go build -trimpath ./...
+      - name: vet
+        working-directory: server
+        run: go vet ./...
+      - name: test
+        working-directory: server
+        run: go test ./...
+      - name: sim-core
+        run: |
+          dotnet build sim-core-csharp/Game.Net.csproj --nologo
+          dotnet test sim-core-csharp/tests/Game.Sim.Tests.csproj --nologo
+          dotnet test sim-core-csharp/tests/Game.Protocol.Tests.csproj --nologo
+          dotnet test sim-core-csharp/tests/Game.Net.Tests.csproj --nologo
