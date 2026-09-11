@@ -1,0 +1,18 @@
+{
+    "name": "Game.Playmode.Tests",
+    "rootNamespace": "Game.Playmode.Tests",
+    "references": [
+        "Game.App",
+        "Game.Net",
+        "Game.Sim",
+        "Game.Sim.Data",
+        "Game.Protocol"
+    ],
+    "includePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [ "nunit.framework.dll" ],
+    "autoReferenced": false,
+    "defineConstraints": [ "UNITY_INCLUDE_TESTS" ],
+    "optionalUnityReferences": [ "TestAssemblies" ]
+}

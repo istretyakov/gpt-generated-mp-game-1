@@ -1,0 +1,10 @@
+{
+    "name": "Game.Input",
+    "rootNamespace": "Game.Input",
+    "references": [ "Game.Sim", "Game.Sim.Data", "Unity.InputSystem" ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "autoReferenced": true
+}

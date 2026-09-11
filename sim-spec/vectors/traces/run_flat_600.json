@@ -1,0 +1,23 @@
+{
+  "name": "run_flat_600",
+  "ticks": 600,
+  "world": "flat",
+  "spawn_x": 0.0,
+  "spawn_y": 0.9,
+  "spawn_z": 0.0,
+  "move_x": 0,
+  "move_y": 127,
+  "yaw_q": 0,
+  "pitch_q": 32768,
+  "buttons": 0,
+  "jump_every": 0,
+  "jump_hold": 0,
+  "expect_x": 0.0,
+  "expect_y": 0.9,
+  "expect_z": 44.59983,
+  "expect_vx": 0.0,
+  "expect_vy": 0.0,
+  "expect_vz": 4.5,
+  "expect_move_state": 2,
+  "expect_hp": 100.0
+}

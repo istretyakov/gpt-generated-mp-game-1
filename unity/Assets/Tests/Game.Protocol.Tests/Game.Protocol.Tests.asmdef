@@ -1,0 +1,14 @@
+{
+    "name": "Game.Protocol.Tests",
+    "rootNamespace": "Game.Protocol.Tests",
+    "references": [
+        "Game.Protocol"
+    ],
+    "includePlatforms": [ "Editor" ],
+    "allowUnsafeCode": true,
+    "overrideReferences": true,
+    "precompiledReferences": [ "nunit.framework.dll" ],
+    "autoReferenced": false,
+    "defineConstraints": [ "UNITY_INCLUDE_TESTS" ],
+    "optionalUnityReferences": [ "TestAssemblies" ]
+}

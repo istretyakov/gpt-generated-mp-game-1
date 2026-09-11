@@ -1,0 +1,234 @@
+# Source of truth for the wire protocol (PROTO-001).
+# Do not hand-edit generated outputs. Increment protocol_version on any layout change.
+
+protocol_version: 5
+max_packet_bytes: 1200
+
+enums:
+  - name: RejectReason
+    values:
+      - None
+      - ProtocolMismatch
+      - ConfigHashMismatch
+      - MapHashMismatch
+      - ServerFull
+      - BadPassword
+      - RateLimited
+      - Malformed
+      - Shutdown
+
+  - name: KickReason
+    values:
+      - None
+      - Timeout
+      - Shutdown
+      - Protocol
+      - Kicked
+
+  - name: EventKind
+    values:
+      - None
+      - FallDamage
+      - Landed
+      - Died
+      - SeatChanged
+      - VehicleDestroyed
+      - ExitDamage
+      - Shot
+      - HitConfirm
+      - Impact
+      - Explosion
+      - PropDestroyed
+
+  - name: ChatScope
+    values:
+      - All
+      - Local
+      - Whisper
+      - System
+
+  - name: ChatSystemCode
+    values:
+      - None
+      - PlayerJoined
+      - PlayerLeft
+      - PlayerKicked
+      - ServerShutdown
+      - RateLimited
+      - MessageTooLong
+      - TargetNotFound
+      - ChatDisabled
+      - MessagesDropped
+
+messages:
+  - name: ConnectRequest
+    id: 1
+    fields:
+      - name: ProtocolVersion
+        type: u16
+      - name: ConfigHash
+        type: u64
+      - name: MapHash
+        type: u64
+      - name: ClientNonce
+        type: u64
+      - name: Nickname
+        type: str
+        max: 24
+
+  - name: ConnectChallenge
+    id: 2
+    fields:
+      - name: Challenge
+        type: u64
+
+  - name: ConnectResponse
+    id: 3
+    fields:
+      - name: Challenge
+        type: u64
+      - name: PasswordMac
+        type: u64
+      - name: ProtocolVersion
+        type: u16
+      - name: ConfigHash
+        type: u64
+      - name: MapHash
+        type: u64
+      - name: Nickname
+        type: str
+        max: 24
+
+  - name: ConnectReject
+    id: 4
+    fields:
+      - name: Reason
+        type: u8
+      - name: ServerProtocol
+        type: u16
+      - name: Detail
+        type: str
+        max: 40
+
+  - name: ConnectAccept
+    id: 10
+    fields:
+      - name: ClientId
+        type: u16
+      - name: PlayerSeed
+        type: u64
+      - name: ServerTick
+        type: u32
+      - name: SimConfigHash
+        type: u64
+      - name: SessionId
+        type: u64
+      - name: SessionKey0
+        type: u64
+      - name: SessionKey1
+        type: u64
+
+  - name: Kick
+    id: 11
+    fields:
+      - name: Reason
+        type: u8
+
+  - name: Snapshot
+    id: 30
+    fields:
+      - name: ServerTick
+        type: u32
+      - name: BaselineTick
+        type: u32
+      - name: AckedInputTick
+        type: u32
+      - name: InputBufferHealth
+        type: i8
+      - name: Flags
+        type: u8
+      - name: EntityCount
+        type: u16
+
+  - name: ClientInput
+    id: 20
+    fields:
+      - name: FirstTick
+        type: u32
+      - name: Count
+        type: u8
+      - name: AckSnapshotTick
+        type: u32
+      - name: InterpDelayTicks
+        type: u8
+      - name: ClientTimeMs
+        type: u16
+
+  - name: Disconnect
+    id: 21
+    fields:
+      - name: Reason
+        type: u8
+
+  - name: ChatSend
+    id: 22
+    fields:
+      - name: Scope
+        type: u8
+      - name: TargetClientId
+        type: u16
+      - name: Text
+        type: str
+        max: 200
+
+  - name: GameEvents
+    id: 40
+    fields:
+      - name: Count
+        type: u8
+
+  - name: ChatMessage
+    id: 50
+    fields:
+      - name: FromClientId
+        type: u16
+      - name: Scope
+        type: u8
+      - name: ServerTick
+        type: u32
+      - name: Text
+        type: str
+        max: 200
+
+  - name: ChatSystem
+    id: 51
+    fields:
+      - name: Code
+        type: u8
+      - name: ActorClientId
+        type: u16
+      - name: Arg
+        type: u16
+
+  - name: PlayerList
+    id: 52
+    fields:
+      - name: Count
+        type: u8
+
+  - name: PlayerJoined
+    id: 53
+    fields:
+      - name: ClientId
+        type: u16
+      - name: Nickname
+        type: str
+        max: 24
+
+  - name: PlayerLeft
+    id: 54
+    fields:
+      - name: ClientId
+        type: u16
+      - name: Reason
+        type: u8

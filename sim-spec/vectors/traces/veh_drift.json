@@ -1,0 +1,18 @@
+{
+  "name": "veh_drift",
+  "kind": "vehicle",
+  "ticks": 180,
+  "world": "flat",
+  "move_x": 127,
+  "move_y": 127,
+  "handbrake_after": 120,
+  "buttons": 64,
+  "expect_x": 11.1969385,
+  "expect_y": 0.6858552,
+  "expect_z": 0.5212097,
+  "expect_vx": 1.4645267,
+  "expect_vy": 0.0009823346,
+  "expect_vz": -5.99612,
+  "expect_yaw": 2.720204,
+  "expect_hp": 1000.0
+}

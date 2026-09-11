@@ -1,0 +1,15 @@
+{
+    "name": "Game.Input.Tests",
+    "rootNamespace": "Game.Input.Tests",
+    "references": [
+        "Game.Input",
+        "Game.Sim"
+    ],
+    "includePlatforms": [ "Editor" ],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [ "nunit.framework.dll" ],
+    "autoReferenced": false,
+    "defineConstraints": [ "UNITY_INCLUDE_TESTS" ],
+    "optionalUnityReferences": [ "TestAssemblies" ]
+}

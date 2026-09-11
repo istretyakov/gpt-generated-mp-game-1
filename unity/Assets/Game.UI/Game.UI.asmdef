@@ -1,0 +1,10 @@
+{
+    "name": "Game.UI",
+    "rootNamespace": "Game.UI",
+    "references": [ "Game.Sim.Data", "Game.Net", "Game.Protocol", "Game.Input" ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "autoReferenced": true
+}

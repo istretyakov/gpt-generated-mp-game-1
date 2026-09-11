@@ -1,0 +1,11 @@
+{
+    "name": "Game.Protocol",
+    "rootNamespace": "Game.Protocol",
+    "references": [ "Game.Sim.Data", "Game.Sim" ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": true,
+    "overrideReferences": false,
+    "autoReferenced": true,
+    "noEngineReferences": true
+}

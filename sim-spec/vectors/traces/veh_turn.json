@@ -1,0 +1,18 @@
+{
+  "name": "veh_turn",
+  "kind": "vehicle",
+  "ticks": 180,
+  "world": "flat",
+  "move_x": 127,
+  "move_y": 127,
+  "steer_after": 90,
+  "buttons": 0,
+  "expect_x": 9.52982,
+  "expect_y": 0.68285006,
+  "expect_z": 11.670269,
+  "expect_vx": 9.446049,
+  "expect_vy": -0.00064228685,
+  "expect_vz": -4.494366,
+  "expect_yaw": 1.9973472,
+  "expect_hp": 1000.0
+}

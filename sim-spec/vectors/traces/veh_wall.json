@@ -1,0 +1,18 @@
+{
+  "name": "veh_wall",
+  "kind": "vehicle",
+  "ticks": 240,
+  "world": "wall",
+  "wall_z": 25.0,
+  "move_x": 0,
+  "move_y": 127,
+  "buttons": 0,
+  "expect_x": 0.013456266,
+  "expect_y": 0.6812912,
+  "expect_z": 22.799328,
+  "expect_vx": 0.0036451104,
+  "expect_vy": 0.032266464,
+  "expect_vz": -0.008123231,
+  "expect_yaw": -0.00041372946,
+  "expect_hp": 899.398
+}

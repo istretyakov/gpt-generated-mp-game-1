@@ -1,0 +1,22 @@
+{
+  "port": 7777,
+  "max_players": 16,
+  "name": "dev",
+  "password": "",
+  "map": "empty",
+  "tick_hz": 60,
+  "snapshot_hz": 30,
+  "timeout_s": 10,
+  "metrics_addr": "127.0.0.1:9100",
+  "log_level": "info",
+  "config_dir": "../sim-spec/config",
+  "chat_enabled": true,
+  "chat_max_bytes": 200,
+  "chat_max_runes": 120,
+  "chat_burst": 3,
+  "chat_refill_per_s": 0.5,
+  "chat_min_interval_ms": 500,
+  "chat_local_radius_m": 40,
+  "chat_queue_per_client": 32,
+  "chat_bytes_per_tick": 512
+}

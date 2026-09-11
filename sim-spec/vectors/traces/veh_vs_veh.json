@@ -1,0 +1,18 @@
+{
+  "name": "veh_vs_veh",
+  "kind": "vehicle",
+  "ticks": 190,
+  "world": "flat",
+  "two_vehicles": 1,
+  "move_x": 0,
+  "move_y": 127,
+  "buttons": 0,
+  "expect_x": -0.0013554067,
+  "expect_y": 1.1194928,
+  "expect_z": 21.204454,
+  "expect_vx": -0.039902426,
+  "expect_vy": -0.5896967,
+  "expect_vz": -0.1740391,
+  "expect_yaw": -0.006297478,
+  "expect_hp": 712.05066
+}

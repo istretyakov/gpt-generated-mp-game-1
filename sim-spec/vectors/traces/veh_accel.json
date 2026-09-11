@@ -1,0 +1,17 @@
+{
+  "name": "veh_accel",
+  "kind": "vehicle",
+  "ticks": 180,
+  "world": "flat",
+  "move_x": 0,
+  "move_y": 127,
+  "buttons": 0,
+  "expect_x": 0.0,
+  "expect_y": 0.67979145,
+  "expect_z": 21.63494,
+  "expect_vx": 0.0,
+  "expect_vy": -0.0031748782,
+  "expect_vz": 14.352376,
+  "expect_yaw": 0.0,
+  "expect_hp": 1000.0
+}

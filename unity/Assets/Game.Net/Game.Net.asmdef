@@ -1,0 +1,11 @@
+{
+    "name": "Game.Net",
+    "rootNamespace": "Game.Net",
+    "references": [ "Game.Sim", "Game.Protocol", "Game.Sim.Data" ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "autoReferenced": true,
+    "noEngineReferences": true
+}

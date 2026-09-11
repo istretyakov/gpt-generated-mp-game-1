@@ -1,0 +1,23 @@
+{
+  "name": "fall",
+  "ticks": 180,
+  "world": "flat",
+  "spawn_x": 0.0,
+  "spawn_y": 20.0,
+  "spawn_z": 0.0,
+  "move_x": 0,
+  "move_y": 0,
+  "yaw_q": 0,
+  "pitch_q": 32768,
+  "buttons": 0,
+  "jump_every": 0,
+  "jump_hold": 0,
+  "expect_x": 0.0,
+  "expect_y": 0.91999996,
+  "expect_z": 0.0,
+  "expect_vx": 0.0,
+  "expect_vy": 0.0,
+  "expect_vz": 0.0,
+  "expect_move_state": 6,
+  "expect_hp": 0.0
+}
