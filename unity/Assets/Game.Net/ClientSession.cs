@@ -28,6 +28,9 @@ namespace Game.Net
         float _corrSum;
         uint _lastSnapTick;
         bool _hasSnapTick;
+        readonly byte[] _skins = new byte[SimLimits.MaxPlayers];
+
+        public byte SkinForSlot(int slot) => slot >= 0 && slot < _skins.Length ? _skins[slot] : (byte)SkinId.Aang;
 
         public ClientSession(ITransport transport, ITimeSource time, Simulation sim, ushort localSlot,
             DiagnosticsState diag, SimConfig cfg, ClientNetConfig net)
@@ -191,6 +194,23 @@ namespace Game.Net
                     continue;
                 }
                 r = new BitReader(_recvCopy, n);
+                if (ch == 1 && mid == MessageId.PlayerLeft)
+                {
+                    r.TryReadBits(8, out _);
+                    if (PlayerLeft.TryDecode(ref r, out var left) && left.ClientId < _skins.Length)
+                        _skins[left.ClientId] = (byte)SkinId.Aang;
+                    r = new BitReader(_recvCopy, n);
+                }
+                if (ch == 1 && mid == MessageId.PlayerAppearance)
+                {
+                    r.TryReadBits(8, out _);
+                    if (PlayerAppearance.TryDecode(ref r, out var appearance) &&
+                        appearance.ClientId < _skins.Length && AppearanceCodec.IsValid(appearance.Skin))
+                    {
+                        _skins[appearance.ClientId] = appearance.Skin;
+                    }
+                    continue;
+                }
                 if (mid == MessageId.GameEvents)
                 {
                     if (EventsPayload.TryRead(ref r, _evScratch, out var ec))

@@ -3,8 +3,15 @@ namespace Game.Protocol
 {
     public static class ProtocolInfo
     {
-        public const ushort Version = 5;
+        public const ushort Version = 6;
         public const int MaxPacketBytes = 1200;
+    }
+
+    public enum SkinId : byte
+    {
+        Aang = 0,
+        Sokka = 1,
+        Katara = 2,
     }
 
     public enum RejectReason : byte
@@ -85,6 +92,7 @@ namespace Game.Protocol
         public const byte PlayerList = 52;
         public const byte PlayerJoined = 53;
         public const byte PlayerLeft = 54;
+        public const byte PlayerAppearance = 55;
     }
 
     public struct ConnectRequest
@@ -141,6 +149,7 @@ namespace Game.Protocol
         public ulong ConfigHash;
         public ulong MapHash;
         public string Nickname;
+        public byte Skin;
 
         public void Encode(BitWriter w)
         {
@@ -150,6 +159,7 @@ namespace Game.Protocol
             w.WriteBits(ConfigHash, 64);
             w.WriteBits(MapHash, 64);
             w.WriteString(Nickname, 24);
+            w.WriteBits(Skin, 8);
         }
 
         public static bool TryDecode(ref BitReader r, out ConnectResponse m)
@@ -161,6 +171,7 @@ namespace Game.Protocol
             if (!r.TryReadBits(64, out var ConfigHashV)) { return false; } m.ConfigHash = ConfigHashV;
             if (!r.TryReadBits(64, out var MapHashV)) { return false; } m.MapHash = MapHashV;
             if (!r.TryReadString(24, out m.Nickname)) { return false; }
+            if (!r.TryReadBits(8, out var SkinV)) { return false; } m.Skin = (byte)SkinV;
             return true;
         }
     }
@@ -460,6 +471,26 @@ namespace Game.Protocol
             m = new PlayerLeft();
             if (!r.TryReadBits(16, out var ClientIdV)) { return false; } m.ClientId = (ushort)ClientIdV;
             if (!r.TryReadBits(8, out var ReasonV)) { return false; } m.Reason = (byte)ReasonV;
+            return true;
+        }
+    }
+
+    public struct PlayerAppearance
+    {
+        public ushort ClientId;
+        public byte Skin;
+
+        public void Encode(BitWriter w)
+        {
+            w.WriteBits(ClientId, 16);
+            w.WriteBits(Skin, 8);
+        }
+
+        public static bool TryDecode(ref BitReader r, out PlayerAppearance m)
+        {
+            m = new PlayerAppearance();
+            if (!r.TryReadBits(16, out var ClientIdV)) { return false; } m.ClientId = (ushort)ClientIdV;
+            if (!r.TryReadBits(8, out var SkinV)) { return false; } m.Skin = (byte)SkinV;
             return true;
         }
     }

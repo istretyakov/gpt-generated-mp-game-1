@@ -23,7 +23,7 @@ namespace Game.App
         public ClientSession Client => _client;
         public SimulationHost Host => _host;
 
-        public void Initialize()
+        public void Initialize(byte skin = 0)
         {
             var cfg = SimConfigFiles.Load();
             _diag = new DiagnosticsState();
@@ -34,7 +34,7 @@ namespace Game.App
             var simClient = new Simulation(cfg, CollisionWorld.FlatGround());
             _host = new SimulationHost(simServer, _time, _diag, cfg);
             var spawn = new SimVec3(0f, 0.9f, 0f);
-            _host.AttachClient(b, 0, spawn, 1);
+            _host.AttachClient(b, 0, spawn, 1, "player", skin);
             _client = new ClientSession(a, _time, simClient, 0, _diag, cfg, ClientNetConfig.Loopback(cfg));
             _client.BuildInput = t => _input.Collect(unchecked((int)t));
             _client.Chat.RegisterSelf(0, "player");
@@ -89,6 +89,7 @@ namespace Game.App
                 _present[i] = new PresentEntity
                 {
                     Slot = e.Slot,
+                    Skin = _client.SkinForSlot(e.Slot),
                     Visible = e.Visible,
                     Local = e.IsLocal,
                     Position = new Vector3(e.X, e.Y, e.Z),

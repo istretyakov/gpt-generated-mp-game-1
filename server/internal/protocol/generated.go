@@ -2,8 +2,16 @@
 package protocol
 
 const (
-	Version        uint16 = 5
+	Version        uint16 = 6
 	MaxPacketBytes        = 1200
+)
+
+type SkinId uint8
+
+const (
+	SkinIdAang   SkinId = 0
+	SkinIdSokka         = 1
+	SkinIdKatara        = 2
 )
 
 type RejectReason uint8
@@ -88,6 +96,7 @@ const (
 	MsgPlayerList       uint8 = 52
 	MsgPlayerJoined     uint8 = 53
 	MsgPlayerLeft       uint8 = 54
+	MsgPlayerAppearance uint8 = 55
 )
 
 type ConnectRequest struct {
@@ -161,6 +170,7 @@ type ConnectResponse struct {
 	ConfigHash      uint64
 	MapHash         uint64
 	Nickname        string
+	Skin            uint8
 }
 
 func (m ConnectResponse) Encode(w *Writer) {
@@ -170,6 +180,7 @@ func (m ConnectResponse) Encode(w *Writer) {
 	w.WriteBits(m.ConfigHash, 64)
 	w.WriteBits(m.MapHash, 64)
 	w.WriteString(m.Nickname, 24)
+	w.WriteBits(uint64(m.Skin), 8)
 }
 
 func DecodeConnectResponse(r *Reader) (ConnectResponse, bool) {
@@ -203,6 +214,11 @@ func DecodeConnectResponse(r *Reader) (ConnectResponse, bool) {
 		return m, false
 	} else {
 		m.Nickname = v
+	}
+	if v, ok := r.ReadBits(8); !ok {
+		return m, false
+	} else {
+		m.Skin = uint8(v)
 	}
 	return m, true
 }
@@ -619,6 +635,31 @@ func DecodePlayerLeft(r *Reader) (PlayerLeft, bool) {
 		return m, false
 	} else {
 		m.Reason = uint8(v)
+	}
+	return m, true
+}
+
+type PlayerAppearance struct {
+	ClientId uint16
+	Skin     uint8
+}
+
+func (m PlayerAppearance) Encode(w *Writer) {
+	w.WriteBits(uint64(m.ClientId), 16)
+	w.WriteBits(uint64(m.Skin), 8)
+}
+
+func DecodePlayerAppearance(r *Reader) (PlayerAppearance, bool) {
+	var m PlayerAppearance
+	if v, ok := r.ReadBits(16); !ok {
+		return m, false
+	} else {
+		m.ClientId = uint16(v)
+	}
+	if v, ok := r.ReadBits(8); !ok {
+		return m, false
+	} else {
+		m.Skin = uint8(v)
 	}
 	return m, true
 }

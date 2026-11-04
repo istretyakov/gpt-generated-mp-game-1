@@ -5,6 +5,7 @@ package main
 import (
 	"flag"
 	"fmt"
+	"go/format"
 	"os"
 	"path/filepath"
 	"sort"
@@ -254,7 +255,11 @@ func writeGo(dir string, s Schema) error {
 		}
 		b.WriteString("\treturn m, true\n}\n\n")
 	}
-	return os.WriteFile(filepath.Join(dir, "generated.go"), []byte(b.String()), 0o644)
+	formatted, err := format.Source([]byte(b.String()))
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(dir, "generated.go"), formatted, 0o644)
 }
 
 func goType(f Field) string {

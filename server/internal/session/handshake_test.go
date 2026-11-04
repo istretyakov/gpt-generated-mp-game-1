@@ -65,6 +65,7 @@ func TestHandshakeAcceptAndRejectVersion(t *testing.T) {
 		t.Fatal("challenge decode")
 	}
 	resp := protocol.ConnectResponse{
+		Skin:            uint8(protocol.SkinIdKatara),
 		Challenge:       ch.Challenge,
 		ProtocolVersion: protocol.Version,
 		ConfigHash:      1,
@@ -87,6 +88,9 @@ func TestHandshakeAcceptAndRejectVersion(t *testing.T) {
 	acc, ok := protocol.DecodeConnectAccept(protocol.NewReader(payload))
 	if !ok || acc.SessionId == 0 {
 		t.Fatalf("accept %+v ok=%v", acc, ok)
+	}
+	if peers := hub.Connected(); len(peers) != 1 || peers[0].Skin != uint8(protocol.SkinIdKatara) {
+		t.Fatal("validated skin was not retained for replication")
 	}
 
 	// version mismatch reject

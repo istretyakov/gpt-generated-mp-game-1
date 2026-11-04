@@ -93,6 +93,16 @@ func (r *Room) onAccept(p *session.Peer) {
 		sp.SpawnPlayer(p.ClientID, r.Spawn, uint32(p.ClientID)+1)
 	}
 	r.players[p.ClientID] = &playerNet{peer: p}
+	// SKIN-002: initialize late joiners and publish only server-validated appearance.
+	for _, pn := range r.players {
+		if pn == nil || pn.peer == nil {
+			continue
+		}
+		r.Hub.SendReliable(p, appearancePayload(pn.peer))
+		if pn.peer != p {
+			r.Hub.SendReliable(pn.peer, appearancePayload(p))
+		}
+	}
 	if r.Chat != nil {
 		r.Chat.Join(p.ClientID, p.Nickname)
 		r.Chat.BroadcastPlayerList(p.ClientID)
@@ -101,6 +111,13 @@ func (r *Room) onAccept(p *session.Peer) {
 	if r.Metrics != nil {
 		r.Metrics.Players.Add(1)
 	}
+}
+
+func appearancePayload(p *session.Peer) []byte {
+	w := protocol.NewWriter(make([]byte, 0, 4))
+	w.WriteBits(uint64(protocol.MsgPlayerAppearance), 8)
+	protocol.PlayerAppearance{ClientId: p.ClientID, Skin: p.Skin}.Encode(w)
+	return w.Bytes()
 }
 
 func (r *Room) onLeave(p *session.Peer) {

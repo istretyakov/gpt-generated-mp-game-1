@@ -5,6 +5,7 @@ namespace Game.Presentation
     public struct PresentEntity
     {
         public int Slot;
+        public byte Skin;
         public bool Visible;
         public bool Local;
         public bool IsVehicle;
@@ -22,7 +23,13 @@ namespace Game.Presentation
     public sealed class PresentationRoot : MonoBehaviour
     {
         readonly GameObject[] _players = new GameObject[64];
+        readonly GameObject[,] _skinViews = new GameObject[64, 3];
+        readonly int[] _activeSkins = new int[64];
+        readonly AangAnimationView[] _aangAnimations = new AangAnimationView[64];
         readonly GameObject[] _vehicles = new GameObject[64];
+        readonly Vector3[] _seatOffsets = new Vector3[4];
+        Vector3 _vehicleCameraPosition;
+        Vector3 _vehicleCameraTarget;
         readonly GameObject[] _projectiles = new GameObject[32];
         readonly GameObject[] _props = new GameObject[32];
         readonly bool[] _usedP = new bool[64];
@@ -41,6 +48,55 @@ namespace Game.Presentation
 
         public void Initialize()
         {
+            var paths = new[] { "Characters/Aang", "Characters/Sokka", "Characters/Katara" };
+            var prefabs = new GameObject[paths.Length];
+            for (int skin = 0; skin < paths.Length; skin++)
+            {
+                prefabs[skin] = Resources.Load<GameObject>(paths[skin]);
+                if (prefabs[skin] == null)
+                    throw new System.InvalidOperationException("Build character prefabs using Tools/Build Prefabs/All Character Skins.");
+            }
+            // CLI-024: prepare character views before the first simulation frame.
+            for (int i = 0; i < _players.Length; i++)
+            {
+                if (_players[i] != null) continue;
+                var player = new GameObject("Player_" + i);
+                player.transform.SetParent(transform, false);
+                player.SetActive(false);
+                _players[i] = player;
+                _activeSkins[i] = -1;
+                for (int skin = 0; skin < prefabs.Length; skin++)
+                {
+                    var view = Instantiate(prefabs[skin], player.transform);
+                    view.name = prefabs[skin].name;
+                    view.SetActive(false);
+                    _skinViews[i, skin] = view;
+                    if (skin == 0) _aangAnimations[i] = view.GetComponent<AangAnimationView>();
+                }
+            }
+            var vehiclePrefab = Resources.Load<GameObject>("Vehicles/Appa");
+            if (vehiclePrefab == null)
+                throw new System.InvalidOperationException("Build Appa using Tools/Build Prefabs/Appa Vehicle.");
+            var cameraPosition = vehiclePrefab.transform.Find("CameraPosition");
+            var cameraTarget = vehiclePrefab.transform.Find("CameraTarget");
+            if (cameraPosition == null || cameraTarget == null)
+                throw new System.InvalidOperationException("Appa camera anchors are missing; rebuild the prefab.");
+            _vehicleCameraPosition = cameraPosition.localPosition;
+            _vehicleCameraTarget = cameraTarget.localPosition;
+            for (int seat = 0; seat < _seatOffsets.Length; seat++)
+            {
+                var anchor = vehiclePrefab.transform.Find("Seats/Seat_" + seat);
+                if (anchor == null) throw new System.InvalidOperationException("Appa seat anchor is missing.");
+                _seatOffsets[seat] = anchor.localPosition;
+            }
+            for (int i = 0; i < _vehicles.Length; i++)
+            {
+                if (_vehicles[i] != null) continue;
+                var vehicle = Instantiate(vehiclePrefab, transform);
+                vehicle.name = "Vehicle_" + i;
+                vehicle.SetActive(false);
+                _vehicles[i] = vehicle;
+            }
             if (Camera.main == null)
             {
                 var camGo = new GameObject("Main Camera");
@@ -92,21 +148,6 @@ namespace Game.Presentation
                 }
                 _usedV[vs] = true;
                 var go = _vehicles[vs];
-                if (go == null)
-                {
-                    go = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                    go.name = "Vehicle_" + vs;
-                    go.transform.localScale = new Vector3(1.8f, 1.1f, 4.4f);
-                    var r = go.GetComponent<Renderer>();
-                    if (r != null)
-                    {
-                        var block = new MaterialPropertyBlock();
-                        block.SetColor("_BaseColor", new Color(0.15f, 0.15f, 0.18f));
-                        block.SetColor("_Color", new Color(0.15f, 0.15f, 0.18f));
-                        r.SetPropertyBlock(block);
-                    }
-                    _vehicles[vs] = go;
-                }
                 go.SetActive(true);
                 Quaternion rot;
                 float qn = e.Qx * e.Qx + e.Qy * e.Qy + e.Qz * e.Qz + e.Qw * e.Qw;
@@ -193,13 +234,16 @@ namespace Game.Presentation
                 }
                 _usedP[e.Slot] = true;
                 var go = _players[e.Slot];
-                if (go == null)
+                int skin = e.Skin < _skinViews.GetLength(1) ? e.Skin : 0;
+                if (_activeSkins[e.Slot] != skin)
                 {
-                    go = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-                    go.name = "Player_" + e.Slot;
-                    _players[e.Slot] = go;
+                    if (_activeSkins[e.Slot] >= 0) _skinViews[e.Slot, _activeSkins[e.Slot]].SetActive(false);
+                    _skinViews[e.Slot, skin].SetActive(true);
+                    _activeSkins[e.Slot] = skin;
                 }
                 go.SetActive(true);
+                if (skin == 0 && _aangAnimations[e.Slot] != null)
+                    _aangAnimations[e.Slot].Present(e.MoveState, Mathf.Sqrt(e.VelX * e.VelX + e.VelZ * e.VelZ), e.VelY);
                 Vector3 pos = e.Position;
                 Quaternion rot = Quaternion.Euler(0f, e.Yaw * Mathf.Rad2Deg, 0f);
                 if (e.MoveState == 5 && e.SeatVehicleSlot != 0xFFFF && e.SeatVehicleSlot < 64 && _hasVeh[e.SeatVehicleSlot])
@@ -216,15 +260,6 @@ namespace Game.Presentation
                     {
                         _followPos = pos;
                         _followRot = rot;
-                    }
-                    var r = go.GetComponent<Renderer>();
-                    if (r != null)
-                    {
-                        var block = new MaterialPropertyBlock();
-                        r.GetPropertyBlock(block);
-                        block.SetColor("_BaseColor", new Color(0.2f, 0.6f, 1f));
-                        block.SetColor("_Color", new Color(0.2f, 0.6f, 1f));
-                        r.SetPropertyBlock(block);
                     }
                 }
             }
@@ -252,15 +287,9 @@ namespace Game.Presentation
             }
         }
 
-        static Vector3 SeatLocal(byte seat)
+        Vector3 SeatLocal(byte seat)
         {
-            switch (seat)
-            {
-                case 0: return new Vector3(-0.40f, 0.12f, 0.20f);
-                case 1: return new Vector3(0.40f, 0.12f, 0.20f);
-                case 2: return new Vector3(-0.40f, 0.12f, -0.75f);
-                default: return new Vector3(0.40f, 0.12f, -0.75f);
-            }
+            return _seatOffsets[Mathf.Min(seat, _seatOffsets.Length - 1)];
         }
 
         void LateUpdate()
@@ -269,11 +298,11 @@ namespace Game.Presentation
             {
                 return;
             }
-            float dist = _followKind == 1 ? 8.5f : 5.5f;
-            float height = _followKind == 1 ? 2.2f : 1.6f;
-            Vector3 back = _followRot * new Vector3(0f, height, -dist);
+            Vector3 offset = _followKind == 1 ? _vehicleCameraPosition : new Vector3(0f, 1.6f, -5.5f);
+            Vector3 target = _followKind == 1 ? _vehicleCameraTarget : Vector3.up * 1.2f;
+            Vector3 back = _followRot * offset;
             _cam.position = _followPos + back;
-            _cam.LookAt(_followPos + Vector3.up * 1.2f);
+            _cam.LookAt(_followPos + _followRot * target);
         }
     }
 }

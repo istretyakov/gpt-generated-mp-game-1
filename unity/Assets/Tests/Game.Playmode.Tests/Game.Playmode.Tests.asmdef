@@ -6,7 +6,8 @@
         "Game.Net",
         "Game.Sim",
         "Game.Sim.Data",
-        "Game.Protocol"
+        "Game.Protocol",
+        "Game.Presentation"
     ],
     "includePlatforms": [],
     "allowUnsafeCode": false,

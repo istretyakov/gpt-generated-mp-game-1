@@ -101,7 +101,7 @@ namespace Game.Protocol.Tests
         {
             var msg = new ConnectRequest
             {
-                ProtocolVersion = 5,
+                ProtocolVersion = ProtocolInfo.Version,
                 ConfigHash = 1,
                 MapHash = 2,
                 ClientNonce = 9,
@@ -110,6 +110,35 @@ namespace Game.Protocol.Tests
             var w = new BitWriter(64);
             msg.Encode(w);
             Assert.AreEqual(ReadHex("connect_request.json"), HexOf(w.ToArray()));
+        }
+
+        [Test]
+        public void AppearanceGoldenAndRoundTrip()
+        {
+            var bytes = AppearanceCodec.Encode(7, (byte)SkinId.Katara);
+            Assert.AreEqual(ReadHex("player_appearance.json"), HexOf(bytes));
+            var r = new BitReader(bytes);
+            Assert.IsTrue(r.TryReadBits(8, out var id));
+            Assert.AreEqual(MessageId.PlayerAppearance, id);
+            Assert.IsTrue(PlayerAppearance.TryDecode(ref r, out var appearance));
+            Assert.AreEqual(7, appearance.ClientId);
+            Assert.AreEqual((byte)SkinId.Katara, appearance.Skin);
+            r = new BitReader(new byte[] { 7, 0 });
+            Assert.IsFalse(PlayerAppearance.TryDecode(ref r, out _));
+        }
+
+        [Test]
+        public void ConnectResponseSkinGoldenAndRoundTrip()
+        {
+            var message = new ConnectResponse { Challenge = 9, PasswordMac = 10,
+                ProtocolVersion = ProtocolInfo.Version, ConfigHash = 1, MapHash = 2,
+                Nickname = "test", Skin = (byte)SkinId.Katara };
+            var w = new BitWriter(64);
+            message.Encode(w);
+            Assert.AreEqual(ReadHex("connect_response_skin.json"), HexOf(w.ToArray()));
+            var r = new BitReader(w.ToArray());
+            Assert.IsTrue(ConnectResponse.TryDecode(ref r, out var result));
+            Assert.AreEqual(message.Skin, result.Skin);
         }
     }
 }

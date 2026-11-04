@@ -14,20 +14,21 @@ namespace Game.App
             view.OnQuit = Quit;
         }
 
-        void PlayLocal()
+        void PlayLocal(byte skin)
         {
-            LaunchRequest.Pending = new LaunchArgs { Mode = GameMode.SinglePlayer };
+            LaunchRequest.Pending = new LaunchArgs { Mode = GameMode.SinglePlayer, Skin = skin };
             SceneManager.LoadScene("Game");
         }
 
-        void Connect(string address, string nick, string password)
+        void Connect(string address, string nick, string password, byte skin)
         {
             LaunchRequest.Pending = new LaunchArgs
             {
                 Mode = GameMode.NetworkClient,
                 Address = address,
                 Nickname = nick,
-                Password = password
+                Password = password,
+                Skin = skin
             };
             SceneManager.LoadScene("Game");
         }

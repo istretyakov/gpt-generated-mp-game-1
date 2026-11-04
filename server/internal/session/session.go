@@ -27,6 +27,7 @@ type Peer struct {
 	SessionKey  []byte
 	ClientID    uint16
 	Nickname    string
+	Skin        uint8
 	LastRecv    time.Time
 	LastSeq     uint16
 	HasSeq      bool
@@ -195,6 +196,11 @@ func (h *Hub) onResponse(now time.Time, key string, addr *net.UDPAddr, payload [
 		h.sendReject(addr, protocol.RejectReasonMalformed, "bad response", len(payload)+3)
 		return
 	}
+	if resp.Skin > uint8(protocol.SkinIdKatara) {
+		h.sendReject(addr, protocol.RejectReasonMalformed, "unknown skin", len(payload)+3)
+		h.drop(p)
+		return
+	}
 	want := protocol.PasswordMAC(h.Settings.Password, p.Challenge)
 	if resp.PasswordMac != want {
 		h.sendReject(addr, protocol.RejectReasonBadPassword, "bad password", len(payload)+3)
@@ -226,6 +232,7 @@ func (h *Hub) onResponse(now time.Time, key string, addr *net.UDPAddr, payload [
 	p.ClientID = uint16(slot)
 	p.LastRecv = now
 	p.Nickname = chat.SanitizeNick(resp.Nickname)
+	p.Skin = resp.Skin
 	h.bySession[sid] = p
 	acc := protocol.ConnectAccept{
 		ClientId:      p.ClientID,

@@ -4,6 +4,7 @@
     "references": [
         "Game.App",
         "Game.UI",
+        "Game.Presentation",
         "Unity.RenderPipelines.Universal.Runtime"
     ],
     "includePlatforms": [ "Editor" ],

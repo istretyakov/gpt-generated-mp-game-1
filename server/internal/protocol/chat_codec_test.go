@@ -58,7 +58,18 @@ func TestChatCodecGolden(t *testing.T) {
 		}},
 		{"connect_request.json", func() []byte {
 			w := NewWriter(nil)
-			ConnectRequest{ProtocolVersion: 5, ConfigHash: 1, MapHash: 2, ClientNonce: 9, Nickname: "test"}.Encode(w)
+			ConnectRequest{ProtocolVersion: Version, ConfigHash: 1, MapHash: 2, ClientNonce: 9, Nickname: "test"}.Encode(w)
+			return w.Bytes()
+		}},
+		{"connect_response_skin.json", func() []byte {
+			w := NewWriter(nil)
+			ConnectResponse{Challenge: 9, PasswordMac: 10, ProtocolVersion: Version, ConfigHash: 1, MapHash: 2, Nickname: "test", Skin: uint8(SkinIdKatara)}.Encode(w)
+			return w.Bytes()
+		}},
+		{"player_appearance.json", func() []byte {
+			w := NewWriter(nil)
+			w.WriteBits(uint64(MsgPlayerAppearance), 8)
+			PlayerAppearance{ClientId: 7, Skin: uint8(SkinIdKatara)}.Encode(w)
 			return w.Bytes()
 		}},
 	}

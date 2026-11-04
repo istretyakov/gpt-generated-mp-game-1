@@ -14,6 +14,7 @@ namespace Game.App
         public string Nickname = "player";
         public string Password = "";
         public string MapName = "empty";
+        public byte Skin;
     }
 
     public static class LaunchRequest

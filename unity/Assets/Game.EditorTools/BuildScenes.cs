@@ -64,6 +64,8 @@ namespace Game.EditorTools
         {
             EnsureUrp.Run();
             CopySimConfig.Run();
+            BuildAangCharacter.BuildAll();
+            BuildAppaVehicle.Build();
             BuildBoot();
             BuildMainMenu();
             BuildGame();

@@ -13,6 +13,7 @@ namespace Game.Net
         readonly string _nickname;
         readonly string _password;
         readonly string _mapName;
+        readonly byte _skin;
         readonly DiagnosticsState _diag;
         readonly ITimeSource _time;
         readonly ReliableSender _reliable = new ReliableSender();
@@ -27,7 +28,7 @@ namespace Game.Net
         double _lastSend;
 
         public HandshakeClient(UdpTransport udp, SimConfig cfg, string nickname, string password, string mapName,
-            DiagnosticsState diag, ITimeSource time, ITransport pipe = null)
+            DiagnosticsState diag, ITimeSource time, ITransport pipe = null, byte skin = 0)
         {
             _udp = udp;
             _pipe = pipe ?? udp;
@@ -35,6 +36,7 @@ namespace Game.Net
             _nickname = nickname ?? "player";
             _password = password ?? string.Empty;
             _mapName = mapName ?? "empty";
+            _skin = AppearanceCodec.IsValid(skin) ? skin : (byte)SkinId.Aang;
             _diag = diag;
             _time = time;
         }
@@ -210,6 +212,7 @@ namespace Game.Net
             {
                 Challenge = _challenge,
                 PasswordMac = Envelope.PasswordMac(_password, _challenge),
+                Skin = _skin,
                 ProtocolVersion = ProtocolInfo.Version,
                 ConfigHash = _cfg.Hash,
                 MapHash = ConfigHash.MapHash(_mapName),

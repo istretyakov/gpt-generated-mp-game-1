@@ -8,8 +8,8 @@ import (
 )
 
 // PinnedSchemaHash is TEST-011 / PROTO-050. Update together with protocol_version.
-const PinnedProtocolVersion uint16 = 5
-const PinnedSchemaHash uint64 = 0xf9c96960313f585c
+const PinnedProtocolVersion uint16 = 6
+const PinnedSchemaHash uint64 = 0x1e11d78641c063eb
 
 func TestSchemaVersionPinned(t *testing.T) {
 	if Version != PinnedProtocolVersion {

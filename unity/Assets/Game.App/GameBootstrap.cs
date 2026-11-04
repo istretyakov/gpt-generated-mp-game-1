@@ -16,7 +16,7 @@ namespace Game.App
                 return;
             }
             var sp = gameObject.AddComponent<SinglePlayerBootstrap>();
-            sp.Initialize();
+            sp.Initialize(args.Skin);
         }
     }
 }

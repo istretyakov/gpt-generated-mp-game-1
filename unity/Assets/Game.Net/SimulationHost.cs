@@ -29,6 +29,7 @@ namespace Game.Net
         readonly bool _replicate;
         readonly Bind[] _clients = new Bind[SimLimits.MaxPlayers];
         readonly bool[] _hasClient = new bool[SimLimits.MaxPlayers];
+        readonly byte[] _skins = new byte[SimLimits.MaxPlayers];
         // Not readonly: SimInputSet is a struct; mutating a readonly field is discarded.
         SimInputSet _inputs = SimInputSet.Create();
         readonly Replicator _rep = new Replicator();
@@ -102,7 +103,7 @@ namespace Game.Net
             _worldSim.RestoreFrom(in _world);
         }
 
-        public void AttachClient(ITransport transport, ushort slot, SimVec3 spawn, uint seed, string nickname = "player")
+        public void AttachClient(ITransport transport, ushort slot, SimVec3 spawn, uint seed, string nickname = "player", byte skin = 0)
         {
             if (_worldSim == null)
             {
@@ -123,6 +124,13 @@ namespace Game.Net
                 History = new SnapshotHistory()
             };
             _hasClient[slot] = true;
+            _skins[slot] = AppearanceCodec.IsValid(skin) ? skin : (byte)SkinId.Aang;
+            for (ushort i = 0; i < _clients.Length; i++)
+            {
+                if (!_hasClient[i]) continue;
+                transport.Send(1, AppearanceCodec.Encode(i, _skins[i]));
+                if (i != slot) _clients[i].Transport.Send(1, AppearanceCodec.Encode(slot, _skins[slot]));
+            }
             _chat.Join(slot, nickname);
             _chat.BroadcastPlayerList(slot);
             _chat.AnnounceJoin(slot);

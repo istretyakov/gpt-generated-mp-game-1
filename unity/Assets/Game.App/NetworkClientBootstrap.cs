@@ -57,7 +57,7 @@ namespace Game.App
             _udp.Connect(host, port);
             _emuPipe = new SimulatedNetworkTransport(_udp, _time, _emu);
             _pipe = _emuPipe;
-            _hs = new HandshakeClient(_udp, cfg, _args.Nickname, _args.Password, _args.MapName, _diag, _time, _pipe);
+            _hs = new HandshakeClient(_udp, cfg, _args.Nickname, _args.Password, _args.MapName, _diag, _time, _pipe, _args.Skin);
             _hs.DriveKeepalive = true;
             _session = null;
             _hs.Begin();
@@ -136,6 +136,7 @@ namespace Game.App
                 _present[i] = new PresentEntity
                 {
                     Slot = e.Slot,
+                    Skin = _session.SkinForSlot(e.Slot),
                     Visible = e.Visible,
                     Local = e.IsLocal,
                     Position = new Vector3(e.X, e.Y, e.Z),
