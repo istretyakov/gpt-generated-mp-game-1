@@ -119,7 +119,7 @@ namespace Game.Net.Tests
             c0.Start(0, spawn0, 1);
             c1.Start(0, spawn1, 2);
             PumpDual(time, c0, c1, server, 1.5);
-            float prevX = RemoteX(c0, 1);
+            float prevX = RemoteZ(c0, 1);
             Assert.IsTrue(prevX < 1000f);
             server.SkipSnapshots(0, 3);
             float maxJump = 0f;
@@ -130,13 +130,13 @@ namespace Game.Net.Tests
                 c0.Update();
                 c1.Update();
                 server.Update();
-                float x = RemoteX(c0, 1);
+                float x = RemoteZ(c0, 1);
                 float jump = Math.Abs(x - prevX);
                 if (jump > maxJump)
                 {
                     maxJump = jump;
                 }
-                if (x + 0.05f < prevX && Math.Abs(x - spawn1.X) > 0.5f)
+                if (x + 0.05f < prevX && Math.Abs(x - spawn1.Z) > 0.5f)
                 {
                     rollback = true;
                 }
@@ -258,14 +258,14 @@ namespace Game.Net.Tests
             }
         }
 
-        static float RemoteX(ClientSession c, ushort slot)
+        static float RemoteZ(ClientSession c, ushort slot)
         {
             var f = c.Views;
             for (int i = 0; i < f.Count; i++)
             {
                 if (f.Entities[i].Slot == slot && f.Entities[i].Visible)
                 {
-                    return f.Entities[i].X;
+                    return f.Entities[i].Z;
                 }
             }
             return 9999f;

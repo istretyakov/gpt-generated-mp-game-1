@@ -18,6 +18,11 @@ namespace Game.Net
         double _lastInterpShrink;
         int _lossRun;
         int _lossPeak;
+        double _renderTime;
+        double _renderAt;
+        double _snapshotTime;
+        double _snapshotAt;
+        bool _hasRenderSnapshot;
 
         public NetworkClock(int tickHz)
             : this(new ClientNetConfig(tickHz, 8, 4, true, true, false))
@@ -43,6 +48,8 @@ namespace Game.Net
         public float EwmaRttS { get; private set; }
         public bool HasRtt { get; private set; }
         public sbyte LastBufferHealth { get; private set; }
+        public uint RenderTick { get; private set; }
+        public float RenderFraction { get; private set; }
 
         public void Init(uint serverTick, double now)
         {
@@ -51,6 +58,10 @@ namespace Game.Net
             _last = now;
             _acc = 0;
             TickScale = 1f;
+            _renderTime = serverTick - (double)InterpDelayTicks;
+            _renderAt = now;
+            _hasRenderSnapshot = false;
+            SetRenderParts();
         }
 
         public void SampleRtt(float rttS, double now)
@@ -86,6 +97,18 @@ namespace Game.Net
 
         public void OnSnapshot(uint serverTick, sbyte bufferHealth, double now, bool lost)
         {
+            if (!_hasRenderSnapshot)
+            {
+                _snapshotTime = serverTick;
+                _renderTime = _snapshotTime - InterpDelayTicks;
+                _renderAt = now;
+                _hasRenderSnapshot = true;
+            }
+            else
+            {
+                _snapshotTime += TickMath.SignedDelta(serverTick, LastServerTick);
+            }
+            _snapshotAt = now;
             LastServerTick = serverTick;
             LastBufferHealth = bufferHealth;
             if (_lastArrival >= 0)
@@ -109,6 +132,31 @@ namespace Game.Net
             }
             UpdateInterp(now);
             UpdateDilation(bufferHealth);
+        }
+
+        // Presentation advances independently of packet arrivals and prediction time dilation.
+        public void AdvanceRender(double now)
+        {
+            double elapsed = Math.Max(0, now - _renderAt);
+            _renderAt = now;
+            if (_hasRenderSnapshot)
+            {
+                double target = _snapshotTime + Math.Max(0, now - _snapshotAt) / _dt - InterpDelayTicks;
+                double errorSeconds = (target - (_renderTime + elapsed / _dt)) * _dt;
+                double correction = Math.Max(-_cfg.RenderClockMaxRateCorrection,
+                    Math.Min(_cfg.RenderClockMaxRateCorrection, errorSeconds / _cfg.RenderClockCorrectionSeconds));
+                double next = _renderTime + elapsed / _dt * (1 + correction);
+                double limit = _snapshotTime + Math.Min(_cfg.MaxExtrapolationSeconds, 3.0 / _cfg.SnapshotHz) / _dt;
+                _renderTime = Math.Max(_renderTime, Math.Min(next, limit));
+            }
+            SetRenderParts();
+        }
+
+        void SetRenderParts()
+        {
+            double whole = Math.Floor(_renderTime);
+            RenderTick = unchecked((uint)(long)whole);
+            RenderFraction = (float)(_renderTime - whole);
         }
 
         public int ConsumeTicks(double now, int maxTicks)

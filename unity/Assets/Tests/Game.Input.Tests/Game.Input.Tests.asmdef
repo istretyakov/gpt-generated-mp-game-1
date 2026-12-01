@@ -3,7 +3,8 @@
     "rootNamespace": "Game.Input.Tests",
     "references": [
         "Game.Input",
-        "Game.Sim"
+        "Game.Sim",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [ "Editor" ],
     "allowUnsafeCode": false,

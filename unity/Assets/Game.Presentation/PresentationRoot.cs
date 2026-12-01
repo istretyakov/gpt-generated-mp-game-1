@@ -45,6 +45,16 @@ namespace Game.Presentation
         int _followKind; // 0 player 1 vehicle
         Vector3 _followPos;
         Quaternion _followRot;
+        Quaternion _lookRotation;
+        bool _hasLook;
+        [SerializeField] Vector3 _characterCameraPivot = new Vector3(0f, 1.6f, 0f);
+        [SerializeField] float _characterCameraDistance = 5.5f;
+
+        public void SetLook(float yawRadians, float pitchRadians)
+        {
+            _lookRotation = Quaternion.Euler(-pitchRadians * Mathf.Rad2Deg, yawRadians * Mathf.Rad2Deg, 0f);
+            _hasLook = true;
+        }
 
         public void Initialize()
         {
@@ -294,12 +304,24 @@ namespace Game.Presentation
 
         void LateUpdate()
         {
+            PresentCamera();
+        }
+
+        public void PresentCamera()
+        {
             if (_cam == null || (_localSlot < 0 && _followKind == 0))
             {
                 return;
             }
-            Vector3 offset = _followKind == 1 ? _vehicleCameraPosition : new Vector3(0f, 1.6f, -5.5f);
-            Vector3 target = _followKind == 1 ? _vehicleCameraTarget : Vector3.up * 1.2f;
+            if (_followKind == 0)
+            {
+                Quaternion rotation = _hasLook ? _lookRotation : _followRot;
+                Vector3 pivot = _followPos + _characterCameraPivot;
+                _cam.SetPositionAndRotation(pivot - rotation * Vector3.forward * _characterCameraDistance, rotation);
+                return;
+            }
+            Vector3 offset = _vehicleCameraPosition;
+            Vector3 target = _vehicleCameraTarget;
             Vector3 back = _followRot * offset;
             _cam.position = _followPos + back;
             _cam.LookAt(_followPos + _followRot * target);

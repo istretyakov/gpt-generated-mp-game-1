@@ -11,6 +11,8 @@ namespace Game.Net
         readonly ushort _slot;
         readonly InputCommand[] _cmds = new InputCommand[Ring];
         readonly PlayerState[] _after = new PlayerState[Ring];
+        readonly VehicleState[] _vehicleAfter = new VehicleState[Ring];
+        readonly ClientNetConfig _net;
         readonly uint[] _ticks = new uint[Ring];
         readonly bool[] _filled = new bool[Ring];
         // Not readonly: SimInputSet is a struct; mutating a readonly field is discarded.
@@ -19,7 +21,11 @@ namespace Game.Net
         readonly List<SimEvent> _discard = new List<SimEvent>(32);
 
         public PredictedSimulation(Simulation sim, ushort slot)
+            : this(sim, slot, ClientNetConfig.Multiplayer(sim.Config)) { }
+
+        public PredictedSimulation(Simulation sim, ushort slot, ClientNetConfig net)
         {
+            _net = net;
             _sim = sim;
             _slot = slot;
             _tmp = WorldState.Create();
@@ -36,6 +42,10 @@ namespace Game.Net
         public float LastCorrectionM { get; private set; }
         public float RenderOffX, RenderOffY, RenderOffZ;
         public float RenderOffYaw;
+        public SimVec3 VehicleRenderOffset { get; private set; }
+        public SimQuat VehicleRotationOffset { get; private set; } = SimQuat.Identity;
+        public SimQuat VehicleRenderOrientation(in VehicleState vehicle)
+            => SimMath.QuatMul(VehicleRotationOffset, vehicle.Orientation);
         public bool Passthrough;
 
         public PlayerState CurrentPlayer => _sim.State.Players[_slot];
@@ -62,6 +72,8 @@ namespace Game.Net
             _cmds[i] = cmd;
             _ticks[i] = inputTick;
             _after[i] = _sim.State.Players[_slot];
+            var player = _after[i];
+            _vehicleAfter[i] = IsDriver(in player) ? _sim.State.Vehicles[player.SeatVehicleSlot] : default;
             _filled[i] = true;
         }
 
@@ -89,8 +101,16 @@ namespace Game.Net
             return false;
         }
 
-        public void Reconcile(in SnapshotEntity server, uint ackedInputTick, uint serverTick, uint localTick)
+        public void Reconcile(in SnapshotEntity server, uint ackedInputTick, uint serverTick, uint localTick, SnapshotReceiver snapshots)
         {
+            var cur = CurrentPlayer;
+            bool wasDriver = IsDriver(in cur);
+            var beforeVehicle = wasDriver ? _sim.State.Vehicles[cur.SeatVehicleSlot] : default;
+            ushort vehicleId = wasDriver ? SimLimits.VehicleEntityId(cur.SeatVehicleSlot) : SimLimits.NoSeat;
+            bool sameDriver = wasDriver && beforeVehicle.Occupied && server.SeatIndex == 0 &&
+                server.SeatVehicleSlot == cur.SeatVehicleSlot && snapshots.Occupied[vehicleId] &&
+                snapshots.Entities[vehicleId].Generation == beforeVehicle.Generation;
+            ApplyVehicles(snapshots, sameDriver && !Passthrough ? cur.SeatVehicleSlot : SimLimits.NoSeat);
             if (Passthrough)
             {
                 _sim.SaveTo(ref _tmp);
@@ -100,22 +120,57 @@ namespace Game.Net
                 _tmp.Players[_slot] = p;
                 _sim.RestoreFrom(in _tmp);
                 LastCorrectionM = 0f;
+                ResetVehicleOffset();
                 return;
             }
 
-            if (!TryGetAfter(ackedInputTick, out var predicted, out _))
+            bool hasPredicted = TryGetAfter(ackedInputTick, out var predicted, out _);
+            if (!hasPredicted && !sameDriver)
             {
+                // An expired acknowledged command has no comparable predicted state.
+                // Preserve the existing authoritative fallback instead of comparing a default player.
                 ApplyHard(in server, serverTick);
+                RelinkLocalSeat();
+                ResetVehicleOffset();
+                LastCorrectionM = 0f;
                 return;
             }
             float posErr = EntityMapper.PosError(in predicted, in server);
             float velErr = EntityMapper.VelError(in predicted, in server);
             float yawErr = System.Math.Abs(EntityMapper.YawErrorDeg(in predicted, in server));
+            float rotationError = 0f;
+            bool vehicleHard = false;
+            if (sameDriver)
+            {
+                // A snapshot describes world state at serverTick; the input at serverTick-1 produced it.
+                uint inputTick = unchecked(serverTick - 1);
+                int vi = (int)(inputTick % Ring);
+                var saved = _vehicleAfter[vi];
+                var authoritative = snapshots.Entities[vehicleId];
+                hasPredicted = _filled[vi] && _ticks[vi] == inputTick && saved.Occupied &&
+                    _after[vi].SeatVehicleSlot == cur.SeatVehicleSlot && saved.Generation == authoritative.Generation;
+                posErr = SimMath.Length(SimMath.Sub(saved.Position, new SimVec3(authoritative.PosX, authoritative.PosY, authoritative.PosZ)));
+                velErr = SimMath.Length(SimMath.Sub(saved.Velocity, new SimVec3(authoritative.VelX, authoritative.VelY, authoritative.VelZ)));
+                rotationError = RotationError(saved.Orientation,
+                    new SimQuat(authoritative.Qx, authoritative.Qy, authoritative.Qz, authoritative.Qw));
+                vehicleHard = (authoritative.Flags & (SnapshotFlags.EntHardCorrection | SnapshotFlags.EntTeleport)) != 0;
+                yawErr = 0;
+                if (!hasPredicted)
+                {
+                    // Missing history requires a restore/replay; only the resulting correction
+                    // can be compared with the current vehicle to decide whether to snap.
+                    posErr = 0f;
+                    velErr = 0f;
+                    rotationError = 0f;
+                }
+            }
             LastCorrectionM = posErr;
 
-            var cur = CurrentPlayer;
-
-            if (posErr < 0.02f && velErr < 0.1f && yawErr < 0.5f)
+            bool sameSeat = server.SeatIndex == 4 ? cur.SeatVehicleSlot == SimLimits.NoSeat :
+                cur.SeatIndex == server.SeatIndex && cur.SeatVehicleSlot == server.SeatVehicleSlot;
+            if (hasPredicted && sameSeat && !vehicleHard && (server.Flags & SnapshotFlags.EntTeleport) == 0 &&
+                posErr < _net.PositionCorrectionTolerance && velErr < _net.VelocityCorrectionTolerance &&
+                yawErr < 0.5f && rotationError < _net.RotationCorrectionToleranceRadians)
             {
                 _sim.SaveTo(ref _tmp);
                 var p = _tmp.Players[_slot];
@@ -125,19 +180,23 @@ namespace Game.Net
                 return;
             }
 
-            int replay = TickMath.SignedDelta(localTick, ackedInputTick);
+            int replay = TickMath.SignedDelta(localTick, serverTick);
             if (replay < 0)
             {
                 replay = 0;
             }
-            if (posErr > 2f || (server.Flags & SnapshotFlags.EntTeleport) != 0 || replay > 32)
+            if (posErr > _net.HardCorrectionDistance || (server.Flags & SnapshotFlags.EntTeleport) != 0 || replay > _net.MaxReplayTicks)
             {
+                ApplyVehicles(snapshots);
                 ApplyHard(in server, serverTick);
+                AlignTick(localTick);
+                RelinkLocalSeat();
                 HardCorrections++;
                 RenderOffX = 0;
                 RenderOffY = 0;
                 RenderOffZ = 0;
                 RenderOffYaw = 0;
+                ResetVehicleOffset();
                 return;
             }
 
@@ -146,6 +205,7 @@ namespace Game.Net
             float beforeZ = cur.Position.Z;
             float beforeYaw = cur.Yaw;
 
+            ApplyVehicles(snapshots);
             _sim.SaveTo(ref _tmp);
             var p0 = _tmp.Players[_slot];
             EntityMapper.ApplyToPlayer(in server, ref p0);
@@ -154,6 +214,7 @@ namespace Game.Net
             _tmp.Players[_slot] = p0;
             _tmp.Tick = unchecked((int)serverTick);
             _sim.RestoreFrom(in _tmp);
+            RelinkLocalSeat();
 
             _sim.EventsReplayed = true;
             ReplayedTicks = 0;
@@ -177,7 +238,41 @@ namespace Game.Net
             RenderOffY += after.Position.Y - beforeY;
             RenderOffZ += after.Position.Z - beforeZ;
             RenderOffYaw += after.Yaw - beforeYaw;
+            if (sameDriver && IsDriver(in after))
+            {
+                var afterVehicle = _sim.State.Vehicles[after.SeatVehicleSlot];
+                var delta = SimMath.Sub(afterVehicle.Position, beforeVehicle.Position);
+                if (SimMath.Length(delta) > _net.HardCorrectionDistance ||
+                    RotationError(beforeVehicle.Orientation, afterVehicle.Orientation) > _net.HardCorrectionAngleRadians)
+                    ResetVehicleOffset();
+                else
+                {
+                    VehicleRenderOffset = SimMath.Add(VehicleRenderOffset, delta);
+                    SimQuat renderedBefore = SimMath.QuatMul(VehicleRotationOffset, beforeVehicle.Orientation);
+                    SimQuat q = afterVehicle.Orientation;
+                    VehicleRotationOffset = SimMath.NormalizeQuat(SimMath.QuatMul(renderedBefore, new SimQuat(-q.X, -q.Y, -q.Z, q.W)));
+                }
+            }
+            else ResetVehicleOffset();
             SoftCorrections++;
+        }
+
+        static bool IsDriver(in PlayerState player) => player.Occupied && player.SeatIndex == 0 &&
+            player.SeatVehicleSlot < SimLimits.MaxVehicles;
+
+        static float RotationError(in SimQuat a, in SimQuat b)
+        {
+            double normA = a.X * a.X + a.Y * a.Y + a.Z * a.Z + a.W * a.W;
+            double normB = b.X * b.X + b.Y * b.Y + b.Z * b.Z + b.W * b.W;
+            if (normA <= 0 || normB <= 0) return float.MaxValue;
+            double dot = System.Math.Abs(a.X * b.X + a.Y * b.Y + a.Z * b.Z + a.W * b.W) / System.Math.Sqrt(normA * normB);
+            return (float)(2 * System.Math.Acos(System.Math.Min(1, dot)));
+        }
+
+        void ResetVehicleOffset()
+        {
+            VehicleRenderOffset = default;
+            VehicleRotationOffset = SimQuat.Identity;
         }
 
         public void DecayOffset(float dt, float tau)
@@ -187,6 +282,9 @@ namespace Game.Net
             RenderOffY *= k;
             RenderOffZ *= k;
             RenderOffYaw *= k;
+            float vehicleK = (float)System.Math.Exp(-dt / _net.VehicleCorrectionSeconds);
+            VehicleRenderOffset = new SimVec3(VehicleRenderOffset.X * vehicleK, VehicleRenderOffset.Y * vehicleK, VehicleRenderOffset.Z * vehicleK);
+            VehicleRotationOffset = SimMath.SlerpQuat(VehicleRotationOffset, SimQuat.Identity, 1f - vehicleK);
         }
 
         void ApplyHard(in SnapshotEntity server, uint serverTick)
@@ -205,7 +303,7 @@ namespace Game.Net
             _sim.RestoreFrom(in _tmp);
         }
 
-        public void ApplyVehicles(SnapshotReceiver recv)
+        public void ApplyVehicles(SnapshotReceiver recv, ushort preserveVehicle = SimLimits.NoSeat)
         {
             _sim.SaveTo(ref _tmp);
             for (ushort slot = 0; slot < SimLimits.MaxVehicles; slot++)
@@ -213,6 +311,13 @@ namespace Game.Net
                 ushort eid = SimLimits.VehicleEntityId(slot);
                 if (eid >= recv.Occupied.Length || !recv.Occupied[eid])
                 {
+                    continue;
+                }
+                if (slot == preserveVehicle)
+                {
+                    var predicted = _tmp.Vehicles[slot];
+                    predicted.Hp = recv.Entities[eid].VehHp > 0f ? recv.Entities[eid].VehHp : recv.Entities[eid].Hp;
+                    _tmp.Vehicles[slot] = predicted;
                     continue;
                 }
                 if (!_tmp.Vehicles[slot].Occupied)

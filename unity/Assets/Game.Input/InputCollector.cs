@@ -5,12 +5,18 @@ using UnityEngine.InputSystem;
 
 namespace Game.Input
 {
+    public sealed class LookInputConfig
+    {
+        public float MouseRadiansPerPixel = 0.0022f;
+        public float GamepadRadiansPerSecond = 1.584f;
+        public float MaxPitchRadians = 1.5f;
+    }
+
     public sealed class InputCollector : IDisposable
     {
+        readonly LookInputConfig _lookConfig;
         float _yaw;
         float _pitch;
-        Vector2 _pendingLook;
-        bool _lookConsumed;
         bool _jumpQueued;
         bool _reloadQueued;
         bool _interactQueued;
@@ -37,13 +43,16 @@ namespace Game.Input
         public sbyte LastMoveY { get; private set; }
         public bool KeyboardReady { get; private set; }
         public bool ChatOpen => _chatOpen;
+        public float LookYawRadians => _yaw;
+        public float LookPitchRadians => _pitch;
         public bool OpenChatPressed { get; private set; }
         public bool OpenCommandPressed { get; private set; }
         public bool ChatSubmitPressed { get; private set; }
         public bool ChatCancelPressed { get; private set; }
 
-        public InputCollector()
+        public InputCollector(LookInputConfig lookConfig = null)
         {
+            _lookConfig = lookConfig ?? new LookInputConfig();
             ApplyPlayModeSettings();
             EnsureKeyboard();
             BuildMaps();
@@ -75,19 +84,18 @@ namespace Game.Input
             _chatOpen = open;
             if (open)
             {
+                _holdYawQ = QuantYaw16(_yaw);
+                _holdPitchQ = QuantPitch16(_pitch);
                 _jumpQueued = false;
                 _reloadQueued = false;
                 _interactQueued = false;
                 _switchQueued = false;
                 _fireHeld = false;
-                _pendingLook = Vector2.zero;
                 _playerMap?.Disable();
                 _uiMap?.Enable();
             }
             else
             {
-                _pendingLook = Vector2.zero;
-                _lookConsumed = true;
                 _uiMap?.Disable();
                 _playerMap?.Enable();
             }
@@ -106,8 +114,6 @@ namespace Game.Input
             {
                 ChatSubmitPressed = _submit != null && _submit.WasPressedThisFrame();
                 ChatCancelPressed = _cancel != null && _cancel.WasPressedThisFrame();
-                _pendingLook = Vector2.zero;
-                _lookConsumed = true;
                 _jumpQueued = false;
                 _reloadQueued = false;
                 _fireHeld = false;
@@ -130,11 +136,14 @@ namespace Game.Input
             if (pad != null && pad.enabled)
             {
                 var rs = pad.rightStick.ReadValue();
-                lx += rs.x * 12f;
-                ly += rs.y * 12f;
+                float padScale = _lookConfig.GamepadRadiansPerSecond * Time.unscaledDeltaTime;
+                _yaw += rs.x * padScale;
+                _pitch += rs.y * padScale;
             }
-            _pendingLook = new Vector2(lx, ly);
-            _lookConsumed = false;
+            // Look is sampled once per render frame, even when no simulation tick runs.
+            _yaw = Mathf.Repeat(_yaw + lx * _lookConfig.MouseRadiansPerPixel, 2f * Mathf.PI);
+            _pitch = Mathf.Clamp(_pitch + ly * _lookConfig.MouseRadiansPerPixel,
+                -_lookConfig.MaxPitchRadians, _lookConfig.MaxPitchRadians);
 
             _jumpQueued = KeyDown(kb, Key.Space) || _guiSpace || ButtonDown(pad, pad != null ? pad.buttonSouth : null);
             _reloadQueued = KeyDown(kb, Key.R) || _guiR;
@@ -293,23 +302,6 @@ namespace Game.Input
             if (_fireHeld)
             {
                 buttons |= ButtonFlags.Fire;
-            }
-
-            Vector2 look = Vector2.zero;
-            if (!_lookConsumed)
-            {
-                look = _pendingLook;
-                _lookConsumed = true;
-            }
-            _yaw += look.x * 0.0022f;
-            _pitch -= look.y * 0.0022f;
-            if (_pitch > 1.5f)
-            {
-                _pitch = 1.5f;
-            }
-            if (_pitch < -1.5f)
-            {
-                _pitch = -1.5f;
             }
 
             LastMoveX = ToAxis(x);

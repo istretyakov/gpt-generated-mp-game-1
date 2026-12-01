@@ -7,7 +7,9 @@
         "Game.Sim",
         "Game.Sim.Data",
         "Game.Protocol",
-        "Game.Presentation"
+        "Game.Presentation",
+        "Game.Input",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [],
     "allowUnsafeCode": false,

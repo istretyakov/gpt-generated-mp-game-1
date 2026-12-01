@@ -21,6 +21,16 @@ namespace Game.Net
         readonly uint[] _removeAt = new uint[MaxSlots];
         readonly bool[] _pendingRemove = new bool[MaxSlots];
         readonly bool[] _ever = new bool[MaxSlots];
+        readonly float _tickSeconds;
+        readonly float _maxExtrapolationSeconds;
+
+        public EntityInterpolator() : this(ClientNetConfig.Multiplayer(null)) { }
+
+        public EntityInterpolator(ClientNetConfig cfg)
+        {
+            _tickSeconds = 1f / cfg.TickHz;
+            _maxExtrapolationSeconds = (float)System.Math.Min(cfg.MaxExtrapolationSeconds, 3.0 / cfg.SnapshotHz);
+        }
 
         public void Push(uint tick, in SnapshotEntity e)
         {
@@ -102,7 +112,7 @@ namespace Game.Net
                 int i1 = (oldest + n + 1) % Cap;
                 Sample x = _buf[SlotIndex(slot, i0)];
                 Sample y = _buf[SlotIndex(slot, i1)];
-                if (!TickMath.TickGreater(x.Tick, rt) && TickMath.TickGreaterOrEqual(y.Tick, rt))
+                if (!TickMath.TickGreater(x.Tick, rt) && TickMath.TickGreater(y.Tick, rt))
                 {
                     s0 = x;
                     s1 = y;
@@ -113,31 +123,24 @@ namespace Game.Net
 
             if (!found)
             {
-                // Extrapolate from newest, max 100ms / 3 snapshots (~6 ticks at 60Hz from 30Hz snaps = 3 intervals).
-                int ahead = TickMath.SignedDelta(rt, b.Tick);
-                const int maxEx = 6;
+                float ahead = TickMath.SignedDelta(rt, b.Tick) + extraFrac;
                 if (ahead <= 0)
                 {
                     Fill(ref view, in b.E, slot, false);
                     view.Visible = true;
                     return true;
                 }
-                if (ahead > maxEx)
-                {
-                    Fill(ref view, in b.E, slot, false);
-                    view.Visible = true;
-                    view.VelX = 0;
-                    view.VelY = 0;
-                    view.VelZ = 0;
-                    return true;
-                }
-                float t = ahead / (float)maxEx;
-                float decay = 1f - t;
-                float dt = ahead / 60f;
+                float dt = System.Math.Min(ahead * _tickSeconds, _maxExtrapolationSeconds);
+                float decay = 1f - dt / _maxExtrapolationSeconds;
+                // Integral of v(t) = v0 * (1 - t / limit). Hold the endpoint after the limit.
+                float distanceTime = dt * (1f - 0.5f * dt / _maxExtrapolationSeconds);
                 Fill(ref view, in b.E, slot, false);
-                view.X += b.E.VelX * dt * decay;
-                view.Y += b.E.VelY * dt * decay;
-                view.Z += b.E.VelZ * dt * decay;
+                view.X += b.E.VelX * distanceTime;
+                view.Y += b.E.VelY * distanceTime;
+                view.Z += b.E.VelZ * distanceTime;
+                view.VelX *= decay;
+                view.VelY *= decay;
+                view.VelZ *= decay;
                 view.Visible = true;
                 return true;
             }
@@ -163,7 +166,7 @@ namespace Game.Net
             view.IsProp = (s1.E.Flags & SnapshotFlags.EntProp) != 0;
             if (veh)
             {
-                float dtSpan = span / 60f;
+                float dtSpan = span * _tickSeconds;
                 view.IsVehicle = true;
                 view.X = SimMath.Hermite(s0.E.PosX, s0.E.VelX, s1.E.PosX, s1.E.VelX, u, dtSpan);
                 view.Y = SimMath.Hermite(s0.E.PosY, s0.E.VelY, s1.E.PosY, s1.E.VelY, u, dtSpan);

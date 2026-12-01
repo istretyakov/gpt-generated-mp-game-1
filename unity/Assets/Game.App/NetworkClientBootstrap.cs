@@ -89,6 +89,7 @@ namespace Game.App
             else
             {
                 _input.BeginFrame();
+                _presenter.SetLook(_input.LookYawRadians, _input.LookPitchRadians);
                 _session.Update();
                 ApplyViews();
             }

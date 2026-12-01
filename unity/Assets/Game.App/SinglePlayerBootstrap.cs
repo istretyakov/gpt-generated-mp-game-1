@@ -66,6 +66,7 @@ namespace Game.App
                 return;
             }
             _input.BeginFrame();
+            _presenter.SetLook(_input.LookYawRadians, _input.LookPitchRadians);
             _client.UpdateWithLocalAuthority(() => _host.Update());
             _diag.MoveX = _input.LastMoveX;
             _diag.MoveY = _input.LastMoveY;

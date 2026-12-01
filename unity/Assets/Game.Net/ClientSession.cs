@@ -14,7 +14,7 @@ namespace Game.Net
         readonly NetworkClock _clock;
         readonly PredictedSimulation _pred;
         readonly SnapshotReceiver _recv = new SnapshotReceiver();
-        readonly EntityInterpolator _interp = new EntityInterpolator();
+        readonly EntityInterpolator _interp;
         readonly SnapshotMessage _snap = new SnapshotMessage();
         readonly BitWriter _send = new BitWriter(256);
         readonly byte[] _recvCopy = new byte[1200];
@@ -28,6 +28,7 @@ namespace Game.Net
         float _corrSum;
         uint _lastSnapTick;
         bool _hasSnapTick;
+        double _lastFrameAt;
         readonly byte[] _skins = new byte[SimLimits.MaxPlayers];
 
         public byte SkinForSlot(int slot) => slot >= 0 && slot < _skins.Length ? _skins[slot] : (byte)SkinId.Aang;
@@ -38,9 +39,10 @@ namespace Game.Net
             _transport = transport;
             _time = time;
             _diag = diag;
-            _pred = new PredictedSimulation(sim, localSlot);
+            _pred = new PredictedSimulation(sim, localSlot, net);
             _pred.Passthrough = net.PredictionPassthrough;
             _clock = new NetworkClock(net);
+            _interp = new EntityInterpolator(net);
             Views = new NetViewFrame();
             Chat = new ChatClient(transport, time);
             Chat.SetLocalId(localSlot);
@@ -80,7 +82,8 @@ namespace Game.Net
         {
             _clock.Init(serverTick, _time.Seconds);
             _pred.Spawn(spawn, seed);
-            _pred.AlignTick(serverTick);
+            _pred.AlignTick(_clock.LocalTick);
+            _lastFrameAt = _time.Seconds;
             _diag.Connection = ConnectionState.Connected;
             _diag.StatusText = "connected";
         }
@@ -139,7 +142,9 @@ namespace Game.Net
 
         void FinishFrame()
         {
-            float dt = 1f / 60f;
+            double now = _time.Seconds;
+            float dt = (float)Math.Max(0, now - _lastFrameAt);
+            _lastFrameAt = now;
             float err = Math.Abs(_pred.RenderOffX) + Math.Abs(_pred.RenderOffY) + Math.Abs(_pred.RenderOffZ);
             float tau = 0.1f;
             if (err > 1f)
@@ -270,13 +275,8 @@ namespace Game.Net
                 if (_recv.Occupied[_pred.Slot])
                 {
                     var local = _recv.Entities[_pred.Slot];
-                    _pred.ApplyVehicles(_recv);
-                    _pred.Reconcile(in local, _snap.AckedInputTick, _snap.ServerTick, _clock.LocalTick);
+                    _pred.Reconcile(in local, _snap.AckedInputTick, _snap.ServerTick, _clock.LocalTick, _recv);
                     _pred.RelinkLocalSeat();
-                    if (LocalVehicleHard())
-                    {
-                        _pred.DecayOffset(1f / 60f, 0.05f);
-                    }
                     NoteCorrection(_pred.LastCorrectionM);
                 }
             }
@@ -350,8 +350,10 @@ namespace Game.Net
         void BuildViews()
         {
             Views.Clear();
-            uint render = unchecked((uint)(_clock.LastServerTick - (uint)_clock.InterpDelayTicks));
+            _clock.AdvanceRender(_time.Seconds);
+            uint render = _clock.RenderTick;
             Views.RenderTick = render;
+            Views.Alpha = _clock.RenderFraction;
             var local = _pred.CurrentPlayer;
             if (local.Occupied)
             {
@@ -378,20 +380,22 @@ namespace Game.Net
                 var veh = _pred.Sim.State.Vehicles[lp.SeatVehicleSlot];
                 if (veh.Occupied)
                 {
+                    var vehicleOffset = _pred.VehicleRenderOffset;
+                    var orientation = _pred.VehicleRenderOrientation(in veh);
                     Views.Add(new NetViewEntity
                     {
                         Slot = SimLimits.VehicleEntityId(lp.SeatVehicleSlot),
                         Visible = true,
                         IsLocal = true,
                         IsVehicle = true,
-                        X = veh.Position.X - _pred.RenderOffX,
-                        Y = veh.Position.Y - _pred.RenderOffY,
-                        Z = veh.Position.Z - _pred.RenderOffZ,
-                        Yaw = SimMath.YawFromQuat(veh.Orientation) - _pred.RenderOffYaw,
-                        Qx = veh.Orientation.X,
-                        Qy = veh.Orientation.Y,
-                        Qz = veh.Orientation.Z,
-                        Qw = veh.Orientation.W,
+                        X = veh.Position.X - vehicleOffset.X,
+                        Y = veh.Position.Y - vehicleOffset.Y,
+                        Z = veh.Position.Z - vehicleOffset.Z,
+                        Yaw = SimMath.YawFromQuat(orientation),
+                        Qx = orientation.X,
+                        Qy = orientation.Y,
+                        Qz = orientation.Z,
+                        Qw = orientation.W,
                         VelX = veh.Velocity.X,
                         VelY = veh.Velocity.Y,
                         VelZ = veh.Velocity.Z,
@@ -410,7 +414,7 @@ namespace Game.Net
                 {
                     continue;
                 }
-                if (_interp.TrySample(s, render, 0f, out var v))
+                if (_interp.TrySample(s, render, Views.Alpha, out var v))
                 {
                     Views.Add(in v);
                 }
@@ -449,16 +453,5 @@ namespace Game.Net
             _diag.BytesOut = _transport.Stats.BytesOut;
         }
 
-        bool LocalVehicleHard()
-        {
-            var p = _pred.CurrentPlayer;
-            if (p.SeatVehicleSlot == SimLimits.NoSeat)
-            {
-                return false;
-            }
-            ushort eid = SimLimits.VehicleEntityId(p.SeatVehicleSlot);
-            return eid < _recv.Occupied.Length && _recv.Occupied[eid] &&
-                   (_recv.Entities[eid].Flags & SnapshotFlags.EntHardCorrection) != 0;
-        }
     }
 }
