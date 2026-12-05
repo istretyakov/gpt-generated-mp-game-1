@@ -41,7 +41,7 @@ func DecodeHandshake(p []byte) (msgID uint8, payload []byte, ok bool) {
 	return p[2], p[3:], true
 }
 
-// Packet is the framed game datagram (docs/05 §2 + 8-byte MAC, PROTO-062).
+// Packet is the framed game datagram (docs/architecture/protocol.md, section 2 + 8-byte MAC, PROTO-062).
 type Packet struct {
 	SessionID    uint64
 	Sequence     uint16

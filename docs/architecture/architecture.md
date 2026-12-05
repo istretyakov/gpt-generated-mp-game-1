@@ -1,4 +1,4 @@
-# 02. Архитектура: слои, сборки и переиспользование сингл/мультиплеер
+# Архитектура: слои, сборки и переиспользование сингл/мультиплеер
 
 ## 1. Главная идея
 
@@ -115,7 +115,7 @@ type Simulation interface {
     Step(inputs InputSet)
     Save(dst *WorldState)
     Restore(src *WorldState)
-    DrainEvents(dst *[]Event) 
+    DrainEvents(dst *[]Event)
 }
 ```
 

@@ -1,6 +1,6 @@
 # Character skins
 
-Skin IDs and network behavior are specified in `docs/05-protocol.md`, section 8.
+Skin IDs and network behavior are specified in [the protocol specification](../../../../docs/architecture/protocol.md#8-внешность-игроков-v6).
 Build all prefabs with `Tools/Build Prefabs/All Character Skins`.
 
 - Aang: https://models.spriters-resource.com/wii/avatarthelastairbendertheburningearth/asset/310825/

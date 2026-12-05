@@ -2,7 +2,7 @@ using System;
 
 namespace Game.Protocol
 {
-    // Field quantization from docs/05 §5 (PROTO-040). Do not change scales without a protocol bump.
+    // Field quantization from docs/architecture/protocol.md, section 5 (PROTO-040). Do not change scales without a protocol bump.
     public static class Quantize
     {
         public const float Tau = 6.283185307179586f;

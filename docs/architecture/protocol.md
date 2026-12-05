@@ -1,4 +1,4 @@
-# 05. Протокол: схема, квантизация, кодогенерация
+# Протокол: схема, квантизация, кодогенерация
 
 ## 1. Принципы
 
@@ -71,7 +71,7 @@ Reload=16, Interact=32, Handbrake=64, Horn=128, SwitchSeat=256, Crouch=512(ре�
 ### `C2S_RELIABLE`
 `ENTER_VEHICLE(seatHint)`, `EXIT_VEHICLE`, `SWITCH_SEAT(seatIndex)`,
 `SELECT_WEAPON(slot)`, `RESPAWN_REQUEST`, `PING`,
-`CHAT_SEND(scope, targetClientId, text)` — раскладка и лимиты в `docs/12-chat.md` §4.
+`CHAT_SEND(scope, targetClientId, text)` — раскладка и лимиты в [протоколе чата](../gameplay/chat.md#4-протокол).
 
 ## 4. Сервер → клиент
 
@@ -123,7 +123,7 @@ repeated { u16 entityId; u8 generation; u8 reason /*0=destroyed,1=left_relevancy
 `CONNECT_REJECT(reason)`, `WORLD_INIT(...)`, `KICK(reason)`, `PONG`,
 `PLAYER_LIST(...)` / `PLAYER_JOINED(clientId, nickname)` / `PLAYER_LEFT(clientId, reason)`,
 `CHAT_MESSAGE(fromClientId, scope, serverTick, text)`,
-`CHAT_SYSTEM(code, actorClientId, arg)` — см. `docs/12-chat.md` §4.
+`CHAT_SYSTEM(code, actorClientId, arg)` — см. [протокол чата](../gameplay/chat.md#4-протокол).
 
 **PROTO-034.** Ник в сообщениях чата ЗАПРЕЩЕНО передавать: автор идентифицируется
 `clientId`, ник клиент берёт из реестра игроков (`CHAT-021`). Системные сообщения

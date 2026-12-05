@@ -1,4 +1,4 @@
-# 11. Шаблоны промптов для GPT
+# Шаблоны промптов для GPT
 
 ## 1. Универсальный каркас задачи
 
@@ -25,10 +25,10 @@
 ## 2. Стартовый промпт (M0)
 
 ```
-[КОНТЕКСТ] Прочитай AGENTS.md, docs/02-architecture.md, docs/08-mcp-workflow.md.
+[КОНТЕКСТ] Прочитай AGENTS.md, docs/architecture/architecture.md, docs/development/mcp-workflow.md.
 [ЦЕЛЬ] Создать скелет репозитория и проектов: Unity-сборки, Go-сервер с тик-лупом,
   генератор протокола, три реализации ITransport, handshake по IP.
-[ОБЛАСТЬ] Создание файлов по структуре docs/02 §4. Геймплейный код не пишем вообще.
+[ОБЛАСТЬ] Создание файлов по структуре docs/architecture/architecture.md §4. Геймплейный код не пишем вообще.
 [ТРЕБОВАНИЯ] ARCH-001..ARCH-013, SRV-001..SRV-015, SRV-030..SRV-035,
   PROTO-001..PROTO-011, PROTO-060..PROTO-063, NET-060..NET-062, TEST-001, TEST-012.
 [ПРИЁМКА] Unity компилируется без ошибок и варнингов; go build/vet/test чисты;
@@ -42,7 +42,8 @@
 ## 3. Промпт «ядро симуляции: персонаж» (M1, часть 1)
 
 ```
-[КОНТЕКСТ] AGENTS.md, docs/03-simulation-core.md, docs/02-architecture.md.
+[КОНТЕКСТ] AGENTS.md, docs/gameplay/character.md,
+  docs/architecture/simulation-core.md, docs/architecture/architecture.md.
 [ЦЕЛЬ] Реализовать кинематического персонажа в Game.Sim и его точный двойник в
   server/internal/sim, плюс SimMath и PCG32 на обеих сторонах.
 [ОБЛАСТЬ] Game.Sim, Game.Sim.Data, server/internal/sim, server/internal/simmath,
@@ -59,7 +60,7 @@
 ## 4. Промпт «предсказание и реконсиляция» (M1, часть 2)
 
 ```
-[КОНТЕКСТ] AGENTS.md, docs/04-netcode.md, docs/05-protocol.md, docs/02 §9.
+[КОНТЕКСТ] AGENTS.md, docs/architecture/netcode.md, docs/architecture/protocol.md, docs/architecture/architecture.md §9.
 [ЦЕЛЬ] Связать симуляцию с сетью: ввод, снапшоты с дельтами, предсказание,
   реконсиляция, интерполяция удалённых, синхронизация времени.
 [ОБЛАСТЬ] Game.Net, Game.Protocol, proto/schema, server/internal/{room,replication,
@@ -70,13 +71,13 @@
   Вручную: при профиле Awful (F4) свой персонаж не телепортируется, чужой движется
   плавно; оверлей F3 показывает число коррекций/с и их среднюю величину.
 [ОГРАНИЧЕНИЯ] Лаг-компенсацию выстрелов пока не делаем (M4). Interest management
-  пока не делаем (M2) — реплицируем всех. Не менять квантизацию из docs/05 §5.
+  пока не делаем (M2) — реплицируем всех. Не менять квантизацию из docs/architecture/protocol.md §5.
 ```
 
 ## 5. Промпт «синглплеер через loopback»
 
 ```
-[КОНТЕКСТ] AGENTS.md, docs/02-architecture.md §6, docs/04-netcode.md §1.
+[КОНТЕКСТ] AGENTS.md, docs/architecture/architecture.md §6, docs/architecture/netcode.md §1.
 [ЦЕЛЬ] Режим SinglePlayer, работающий на том же коде через LoopbackTransport и
   C#-хост SimulationHost, с interpolationDelay = 0 и предсказанием в passthrough.
 [ОБЛАСТЬ] Game.Net (SimulationHost), Game.App (SinglePlayerBootstrap), Game.UI (меню).
@@ -90,8 +91,8 @@
 ## 6. Промпт «транспорт» (M3)
 
 ```
-[КОНТЕКСТ] AGENTS.md, docs/03-simulation-core.md §4, docs/04-netcode.md §5-§6,
-  docs/07-unity-client.md §3.
+[КОНТЕКСТ] AGENTS.md, docs/gameplay/vehicles.md, docs/architecture/netcode.md §5-§6,
+  docs/architecture/unity-client.md §3.
 [ЦЕЛЬ] Аркадные машины: модель в обеих реализациях, вход/выход/сиденья,
   предсказание своей машины, эрмитова интерполяция чужих.
 [ОБЛАСТЬ] Game.Sim (VehicleController), server/internal/sim, Game.Net (интерполятор),
@@ -107,7 +108,7 @@
 ## 7. Промпт «оружие и лаг-компенсация» (M4)
 
 ```
-[КОНТЕКСТ] AGENTS.md, docs/03-simulation-core.md §5, docs/04-netcode.md §6.
+[КОНТЕКСТ] AGENTS.md, docs/gameplay/combat.md, docs/architecture/netcode.md §6.
 [ЦЕЛЬ] Стрельба с серверной лаг-компенсацией, 4 типа оружия, урон игрокам/машинам/пропсам.
 [ОБЛАСТЬ] Game.Sim (оружие, хитбоксы, урон), server/internal/{sim,history},
   Game.Presentation (эффекты), proto/schema (события боя).
@@ -116,14 +117,14 @@
 [ПРИЁМКА] TEST-026 (≥97% подтверждённых попаданий до профиля Bad) зелёный;
   клиент никогда не сообщает урон (проверить: удалить обработку урона на сервере →
   урон исчезает полностью); хит-маркер только по EV_HIT_CONFIRM.
-[ОГРАНИЧЕНИЯ] Не добавлять новые типы оружия сверх docs/03 §5. Не предсказывать урон.
+[ОГРАНИЧЕНИЯ] Не добавлять новые типы оружия сверх docs/gameplay/combat.md. Не предсказывать урон.
 ```
 
 ## 8. Промпт «текстовый чат» (M4.5)
 
 ```
-[КОНТЕКСТ] AGENTS.md, docs/12-chat.md, docs/05-protocol.md §3-§4 и §6,
-  docs/06-go-server.md §8, docs/07-unity-client.md §6-§7.
+[КОНТЕКСТ] AGENTS.md, docs/gameplay/chat.md, docs/architecture/protocol.md §3-§4 и §6,
+  docs/architecture/go-server.md §8, docs/architecture/unity-client.md §6-§7.
 [ЦЕЛЬ] Текстовый чат: общий, локальный по радиусу, приватный, системные сообщения;
   один и тот же код в мультиплеере и в синглплеере через loopback.
 [ОБЛАСТЬ] proto/schema/protocol.yaml и перегенерация, server/internal/{chat,room,session},
@@ -164,7 +165,7 @@
 ## 10. Промпт для отладки плавности (когда «что-то дёргается»)
 
 ```
-[КОНТЕКСТ] AGENTS.md, docs/04-netcode.md (особенно §4, §5, §9), docs/07 §3-§5.
+[КОНТЕКСТ] AGENTS.md, docs/architecture/netcode.md (особенно §4, §5, §9), docs/architecture/unity-client.md §3-§5.
 [ЦЕЛЬ] Найти причину <описание симптома: что именно, у кого, при каком профиле сети>.
 [ЗАДАЧА] Прежде чем что-то менять, пройди чек-лист NET-080..NET-097 и для каждого
   пункта скажи, соблюдён он в текущем коде (файл + строка) или нет. Затем предложи
@@ -196,4 +197,5 @@
 4. Изменения протокола и конфигов — всегда отдельной задачей, никогда «попутно»
    с фичей: иначе golden-векторы и версии разъезжаются незаметно.
 5. Правки документации — тоже задача агента, но отдельная и явная: «обнови
-   docs/04 §5 под фактическую реализацию и объясни, почему решение изменилось».
+   [раздел об интерполяции](../architecture/netcode.md#5-интерполяция-удалённых-сущностей)
+   под фактическую реализацию и объясни, почему решение изменилось».

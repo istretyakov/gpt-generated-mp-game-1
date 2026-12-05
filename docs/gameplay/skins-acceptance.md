@@ -33,7 +33,7 @@ MCP-030/031. Protocol version is 6; client and server must both be updated.
 
 All three models use fixed source poses. Walking, aiming and seated animation
 are separate work; movement and seating transforms still follow simulation.
-Sources and asset-rights notes are in `unity/Assets/Art/Characters/README.md`.
+Sources and asset-rights notes are in [the character asset README](../../unity/Assets/Art/Characters/README.md).
 
 ## Subsequent Aang/Appa model replacement — 2026-11-04
 
@@ -69,7 +69,7 @@ Sources and asset-rights notes are in `unity/Assets/Art/Characters/README.md`.
   through the Go server. Network profile: 150 ms RTT / 30 ms jitter / 3% loss.
 - PlayMode: 2 passed, 0 failed. Go build/vet/test passed. No simulation or
   protocol changes; physical vehicle dimensions/entry positions remain as before.
-- References, measurements and derivation: `Assets/Art/Vehicles/Appa/SCALE.md`.
+- References, measurements and derivation: [the Appa scale reference](../../unity/Assets/Art/Vehicles/Appa/SCALE.md).
 
 ## Aang skeleton and authored animations — 2026-11-04
 
